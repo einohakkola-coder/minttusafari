@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Minttusafari">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#f2c777">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAEKElEQVR4nO3csY7cZBSG4Vm0LRU1Ej1EdCjXwI2AxAUkghqJjgoJriiIDgF9pNRpwg1QgCIzM5/HY/v/fbx+ni6Zlfesz+uZ0Xi1D+9evTjBNR9sPQB1iYNIHETiIBIHkTiIxEEkDiJxEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxEj1sPMNOHn3+THvr79596TjJUc6rZHt69erH1DPcZWcBQ52XUnGqhPcUxcQFDHZZRc6pV7COOGQsYarSMmlOtaAdvSBfuYJUjtDhmi6nWVT2Otc7gupuoOdXqSsdxhI1W7qNuHMd5LSjbR9042FzRONpdTEuOXHOqdorGQQUV42h9Gc07fs2pmtrrvZV/ffbpF8N//vnXb1tNMlRzqhnKfUI68QI6W8DQxGXc9QFlzalaq/iyctPIDm4+2k7NqZbYXxxTznL/TdScaqH9xUE3O4tj+sXX8zKtOdVyO4uDnsRBJA4icRCVi2P8U6DpnzaOf+W9nzXVnKq1cnFQR8U4ll+mLS7QmlM1VTGOm8bP8lY3umpOtUS5G2/vTbnXNeP+53e/fD1/ptPp+69+vvk1M6Yq+LRx2vst+5qXY82pZqj7stLiYlr4tLHKES7VfNo4VY7jtPYm1jpazalaKPee44df/zj7nykv8zetvoNGU718/mz5YdeyfRyXNVxauIlGV2eHqbZtZZs4pgRxacYyOjxpd5uqfyhd45jXxJmJy+j8Wt5zqm6VNI9jlSAujSxjw7d4/adqGkqrOBo1QdKikpXj0MTmVqxknTg0UdDySpbGIYviliQyMw5N7M6MSu6OQxa7dlcid8QhiydjYiK349DEEzZeyVgcsjiIlMj1OGRxQJeJnMchi4MbJvK/X/ZRBsMG/nvmkAVnXj5/9vDtj19uPQZFlf4dUrYlDiJxEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjEQbTvPzU57s3rt32+0ceffNTnG3W21zi6LX6KKcPsMaDScZQqYKGRn6VsN1XieEod3Ovqz16hmG3iOHIKE12eov65dIpDDcudncMOrbSKQw2tdWhlzTgEsaHhyV8rlKVxCKKgtUKZE4cgdmRJKHfEoYm9e7/BiZXcjkMTT8/ESmIcmjiC8UrO49DEMV2t5PHsMQ5uWMmjLLjqzeu3ftmHSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjEQfQPnWVxX7aIkj0AAAAASUVORK5CYII=">
+<title>Minttusafari</title>
+<style>
+  :root{--ink:#2b2118;--sand:#f2c777;--grass:#7a8f4a;--grass2:#5d6f37;--cream:#fff6e2}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#f2c777;color:var(--ink);
+    font-family:"Avenir Next","Trebuchet MS",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+  #scene{position:fixed;inset:0;overflow:hidden;
+    background:linear-gradient(180deg,#9fd0e6 0%,#f7e2a8 48%,#f2c777 62%)}
+  #sun{position:absolute;left:62%;top:10%;width:22vmin;height:22vmin;border-radius:50%;
+    background:#fff3c4;box-shadow:0 0 0 4vmin rgba(255,243,196,.35),0 0 0 9vmin rgba(255,243,196,.18)}
+  #hill1{position:absolute;left:-20%;right:-20%;top:50%;bottom:0;border-radius:50% 50% 0 0/18% 18% 0 0;background:var(--grass)}
+  #hill2{position:absolute;left:-30%;right:-30%;top:66%;bottom:0;border-radius:50% 50% 0 0/14% 14% 0 0;background:var(--grass2)}
+  #haze{position:absolute;inset:0;background:#d9b98a;opacity:0;transition:opacity 1.6s ease;pointer-events:none;z-index:50}
+  body.loud #haze{opacity:.62}
+  .animal{position:absolute;width:var(--s);transform:translate(-50%,-100%) scale(.2);opacity:0;
+    transition:transform .9s cubic-bezier(.2,1.3,.4,1),opacity .9s ease;z-index:10}
+  .animal.in{transform:translate(-50%,-100%) scale(1);opacity:1}
+  .animal.out{transition:transform 2.4s ease-in,opacity 2.4s ease-in;opacity:0}
+  .animal img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:50%;
+    border:.7vmin solid var(--cream);box-shadow:0 1.2vmin 0 rgba(43,33,24,.18);animation:bob 3.4s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-1.2vmin)}}
+  @media (prefers-reduced-motion:reduce){.animal img{animation:none}}
+  #start{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:3vh;padding:24px;text-align:center;background:rgba(43,33,24,.28)}
+  #start h1{margin:0;font-size:clamp(34px,9vw,64px);color:var(--cream);letter-spacing:-.02em;text-shadow:0 2px 0 rgba(43,33,24,.3)}
+  #start p{margin:0;max-width:30ch;color:var(--cream);font-size:18px;line-height:1.4}
+  button{font:inherit;color:inherit}
+  .btn{border:0;border-radius:999px;background:var(--cream);color:var(--ink);padding:16px 38px;font-size:20px;font-weight:700;
+    box-shadow:0 5px 0 rgba(43,33,24,.3);cursor:pointer}
+  .btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(43,33,24,.3)}
+  #empty{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 70px);z-index:20;text-align:center;
+    padding:0 28px;font-size:16px;color:var(--ink);opacity:.8}
+  #gear{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 12px);z-index:70;width:46px;height:46px;border-radius:50%;
+    border:0;background:rgba(255,246,226,.85);font-size:22px;cursor:pointer}
+  #sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow:auto;z-index:80;background:var(--cream);
+    border-radius:22px 22px 0 0;padding:20px 20px calc(env(safe-area-inset-bottom) + 24px);
+    transform:translateY(105%);transition:transform .35s ease;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+  #sheet.open{transform:none}
+  #sheet h2{margin:0 0 4px;font-size:22px}
+  .row{margin:18px 0 0}
+  .row label{display:block;font-weight:700;margin-bottom:8px}
+  .hint{font-size:13px;opacity:.7;margin-top:4px}
+  input[type=range]{width:100%;accent-color:var(--grass2)}
+  select,input[type=number]{width:100%;font:inherit;padding:12px;border-radius:12px;border:2px solid #e3d3ae;background:#fff}
+  #meter{position:relative;height:14px;border-radius:7px;background:#eadbb6;overflow:hidden;margin-bottom:10px}
+  #meterFill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--grass2);transition:width .08s linear}
+  #meterMark{position:absolute;top:-2px;bottom:-2px;width:3px;background:#b3412f}
+  #grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+  .thumb{position:relative;aspect-ratio:1}
+  .thumb img{width:100%;height:100%;object-fit:cover;border-radius:50%;border:2px solid #e3d3ae}
+  .thumb button{position:absolute;right:-4px;top:-4px;width:26px;height:26px;border-radius:50%;border:0;background:#b3412f;color:#fff;font-size:15px;line-height:1}
+  .btn2{display:inline-block;border:0;border-radius:12px;background:var(--grass2);color:#fff;padding:13px 18px;font-weight:700;font-size:16px;cursor:pointer}
+  .btn3{border:2px solid #e3d3ae;border-radius:12px;background:transparent;padding:11px 16px;font-weight:700;cursor:pointer}
+  .actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+  #msg{position:absolute;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom) + 20px);z-index:90;background:var(--ink);color:var(--cream);
+    padding:14px 16px;border-radius:14px;display:none;font-size:15px}
+</style>
+</head>
+<body>
+<div id="scene">
+  <div id="sun"></div><div id="hill1"></div><div id="hill2"></div>
+  <div id="animals"></div>
+  <div id="empty" hidden>No animals yet. Open settings and upload a photo of one.</div>
+  <div id="haze"></div>
+</div>
+
+<div id="start">
+  <h1>Minttusafari</h1>
+  <p>Keep it quiet and your animals come out. Get loud and they run away.</p>
+  <button class="btn" id="startBtn">Start listening</button>
+</div>
+
+<button id="gear" aria-label="Settings">⚙</button>
+
+<div id="sheet" role="dialog" aria-label="Settings">
+  <h2>Settings</h2>
+
+  <div class="row">
+    <label>Your animals</label>
+    <label class="btn2" for="file">Upload animal photo</label>
+    <input id="file" type="file" accept="image/*" multiple hidden>
+    <div class="hint">Pick one or more photos. Photos stay on this phone only.</div>
+    <div id="grid"></div>
+  </div>
+
+  <div class="row">
+    <label>Volume goal</label>
+    <div id="meter"><div id="meterFill"></div><div id="meterMark"></div></div>
+    <input id="thr" type="range" min="5" max="95" step="1">
+    <div class="hint">Green bar is the room right now. Animals run away when the green bar passes the red line. Drag the line to set how loud is too loud.</div>
+  </div>
+
+  <div class="row">
+    <label for="every">New animal after this many quiet seconds</label>
+    <input id="every" type="number" min="5" max="3600" inputmode="numeric">
+  </div>
+
+  <div class="row">
+    <label for="mode">When it gets loud</label>
+    <select id="mode">
+      <option value="run">Animals run away</option>
+      <option value="pause">Pause everything</option>
+    </select>
+  </div>
+
+  <div class="actions">
+    <button class="btn2" id="done">Done</button>
+    <button class="btn3" id="reset">Bring animals back</button>
+  </div>
+</div>
+
+<div id="msg"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+
+  /* ---------- PWA manifest (inline) ---------- */
+  try {
+    const manifest = {
+      name: "Minttusafari", short_name: "Minttusafari", start_url: ".", display: "standalone",
+      background_color: "#f2c777", theme_color: "#f2c777",
+      icons: [{ src: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAEKElEQVR4nO3csY7cZBSG4Vm0LRU1Ej1EdCjXwI2AxAUkghqJjgoJriiIDgF9pNRpwg1QgCIzM5/HY/v/fbx+ni6Zlfesz+uZ0Xi1D+9evTjBNR9sPQB1iYNIHETiIBIHkTiIxEEkDiJxEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxEj1sPMNOHn3+THvr79596TjJUc6rZHt69erH1DPcZWcBQ52XUnGqhPcUxcQFDHZZRc6pV7COOGQsYarSMmlOtaAdvSBfuYJUjtDhmi6nWVT2Otc7gupuoOdXqSsdxhI1W7qNuHMd5LSjbR9042FzRONpdTEuOXHOqdorGQQUV42h9Gc07fs2pmtrrvZV/ffbpF8N//vnXb1tNMlRzqhnKfUI68QI6W8DQxGXc9QFlzalaq/iyctPIDm4+2k7NqZbYXxxTznL/TdScaqH9xUE3O4tj+sXX8zKtOdVyO4uDnsRBJA4icRCVi2P8U6DpnzaOf+W9nzXVnKq1cnFQR8U4ll+mLS7QmlM1VTGOm8bP8lY3umpOtUS5G2/vTbnXNeP+53e/fD1/ptPp+69+vvk1M6Yq+LRx2vst+5qXY82pZqj7stLiYlr4tLHKES7VfNo4VY7jtPYm1jpazalaKPee44df/zj7nykv8zetvoNGU718/mz5YdeyfRyXNVxauIlGV2eHqbZtZZs4pgRxacYyOjxpd5uqfyhd45jXxJmJy+j8Wt5zqm6VNI9jlSAujSxjw7d4/adqGkqrOBo1QdKikpXj0MTmVqxknTg0UdDySpbGIYviliQyMw5N7M6MSu6OQxa7dlcid8QhiydjYiK349DEEzZeyVgcsjiIlMj1OGRxQJeJnMchi4MbJvK/X/ZRBsMG/nvmkAVnXj5/9vDtj19uPQZFlf4dUrYlDiJxEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjEQbTvPzU57s3rt32+0ceffNTnG3W21zi6LX6KKcPsMaDScZQqYKGRn6VsN1XieEod3Ovqz16hmG3iOHIKE12eov65dIpDDcudncMOrbSKQw2tdWhlzTgEsaHhyV8rlKVxCKKgtUKZE4cgdmRJKHfEoYm9e7/BiZXcjkMTT8/ESmIcmjiC8UrO49DEMV2t5PHsMQ5uWMmjLLjqzeu3ftmHSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjEQfQPnWVxX7aIkj0AAAAASUVORK5CYII=", sizes: "180x180", type: "image/png" }]
+    };
+    const l = document.createElement("link");
+    l.rel = "manifest";
+    l.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/json" }));
+    document.head.appendChild(l);
+  } catch (e) {}
+
+  /* ---------- settings ---------- */
+  const defaults = { thr: 50, every: 30, mode: "run" };
+  let cfg = Object.assign({}, defaults);
+  try { cfg = Object.assign(cfg, JSON.parse(localStorage.getItem("shy-cfg") || "{}")); } catch (e) {}
+  const saveCfg = () => { try { localStorage.setItem("shy-cfg", JSON.stringify(cfg)); } catch (e) {} };
+
+  /* ---------- IndexedDB for animal photos ---------- */
+  let db;
+  const dbOpen = () => new Promise((res, rej) => {
+    const r = indexedDB.open("shy-safari", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("animals", { keyPath: "id", autoIncrement: true });
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  const store = mode => db.transaction("animals", mode).objectStore("animals");
+  const dbAll = () => new Promise(res => { const r = store("readonly").getAll(); r.onsuccess = () => res(r.result); r.onerror = () => res([]); });
+  const dbAdd = o => new Promise(res => { const r = store("readwrite").add(o); r.onsuccess = () => res(r.result); r.onerror = () => res(null); });
+  const dbDel = id => new Promise(res => { const r = store("readwrite").delete(id); r.onsuccess = () => res(); r.onerror = () => res(); });
+
+  let animals = [];
+
+  /* ---------- image resize ---------- */
+  const toData = file => new Promise((res, rej) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const max = 420, s = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      res(c.toDataURL(file.type === "image/png" ? "image/png" : "image/jpeg", 0.85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(); };
+    img.src = url;
+  });
+
+  /* ---------- UI: settings sheet ---------- */
+  const sheet = $("sheet");
+  const toast = t => { const m = $("msg"); m.textContent = t; m.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => m.style.display = "none", 2600); };
+
+  function renderGrid() {
+    const g = $("grid"); g.innerHTML = "";
+    animals.forEach(a => {
+      const d = document.createElement("div"); d.className = "thumb";
+      const i = document.createElement("img"); i.src = a.data; i.alt = "Animal";
+      const b = document.createElement("button"); b.textContent = "×"; b.setAttribute("aria-label", "Delete animal");
+      b.onclick = async () => { await dbDel(a.id); animals = animals.filter(x => x.id !== a.id); removeFromScene(a.id); renderGrid(); updateEmpty(); };
+      d.append(i, b); g.appendChild(d);
+    });
+  }
+
+  $("gear").onclick = () => { sheet.classList.add("open"); syncMeter(); };
+  $("done").onclick = () => sheet.classList.remove("open");
+  $("file").onchange = async e => {
+    const files = [...e.target.files]; let n = 0;
+    for (const f of files) {
+      try { const data = await toData(f); const id = await dbAdd({ data }); if (id) { animals.push({ id, data }); n++; } } catch (x) {}
+    }
+    e.target.value = ""; renderGrid(); updateEmpty();
+    if (n) toast(n + (n > 1 ? " animals added" : " animal added"));
+  };
+  $("thr").value = cfg.thr; $("every").value = cfg.every; $("mode").value = cfg.mode;
+  $("thr").oninput = e => { cfg.thr = +e.target.value; saveCfg(); syncMeter(); };
+  $("every").onchange = e => { cfg.every = Math.max(5, +e.target.value || 30); e.target.value = cfg.every; saveCfg(); };
+  $("mode").onchange = e => { cfg.mode = e.target.value; saveCfg(); };
+  $("reset").onclick = () => { [...shown].forEach(s => leave(s, true)); quietAcc = 0; nextAt = rnd(10, 20); sheet.classList.remove("open"); };
+
+  function syncMeter() { $("meterMark").style.left = cfg.thr + "%"; }
+
+  /* ---------- scene ---------- */
+  const slots = [[14,70],[30,64],[48,72],[66,64],[84,70],[22,86],[40,92],[58,88],[76,90],[90,82]];
+  const shown = []; // {id, el, slot}
+  const usedSlots = new Set();
+
+  function updateEmpty() { $("empty").hidden = animals.length > 0; }
+
+  function spawn() {
+    const avail = animals.filter(a => !shown.some(s => s.id === a.id));
+    if (!avail.length) return false;
+    const a = avail[Math.floor(Math.random() * avail.length)];
+    let free = slots.map((_, i) => i).filter(i => !usedSlots.has(i));
+    const si = free.length ? free[Math.floor(Math.random() * free.length)] : Math.floor(Math.random() * slots.length);
+    usedSlots.add(si);
+    const [x, y] = slots[si];
+    const el = document.createElement("div");
+    el.className = "animal";
+    el.style.left = (x + (Math.random() * 6 - 3)) + "%"; el.style.top = y + "%";
+    el.style.setProperty("--s", (17 + Math.random() * 5) + "vmin");
+    el.style.zIndex = 10 + Math.round(y);
+    const img = document.createElement("img"); img.src = a.data; img.alt = "";
+    img.style.animationDelay = (-Math.random() * 3) + "s";
+    el.appendChild(img); $("animals").appendChild(el);
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("in")));
+    shown.push({ id: a.id, el, slot: si });
+    return true;
+  }
+
+  function leave(s, instant) {
+    const i = shown.indexOf(s); if (i < 0) return;
+    shown.splice(i, 1);
+    const done = () => { s.el.remove(); usedSlots.delete(s.slot); };
+    if (instant) return done();
+    const dir = parseFloat(s.el.style.left) < 50 ? -1 : 1;
+    s.el.classList.add("out");
+    s.el.style.transform = "translate(" + (dir * 140) + "vw,-100%) scale(1)";
+    setTimeout(done, 2500);
+  }
+  function removeFromScene(id) { const s = shown.find(x => x.id === id); if (s) leave(s, true); }
+
+  /* ---------- microphone ---------- */
+  let ctx, analyser, buf, running = false, level = 0, wake;
+  async function start() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === "suspended") await ctx.resume();
+      const src = ctx.createMediaStreamSource(stream);
+      analyser = ctx.createAnalyser(); analyser.fftSize = 2048;
+      src.connect(analyser); buf = new Float32Array(analyser.fftSize);
+      running = true; $("start").style.display = "none";
+      try { wake = await navigator.wakeLock.request("screen"); } catch (e) {}
+      last = performance.now(); requestAnimationFrame(tick);
+    } catch (e) {
+      toast("Microphone blocked. Allow it in your browser or phone settings, then try again.");
+    }
+  }
+  $("startBtn").onclick = start;
+  document.addEventListener("visibilitychange", async () => {
+    if (document.visibilityState === "visible" && running) {
+      try { wake = await navigator.wakeLock.request("screen"); } catch (e) {}
+      if (ctx && ctx.state === "suspended") ctx.resume();
+    }
+  });
+
+  /* ---------- logic ---------- */
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  let last = 0, loudAcc = 0, quietClear = 0, loud = false, quietAcc = 0, nextAt = rnd(10, 20), runTimer = 0;
+
+  function measure() {
+    analyser.getFloatTimeDomainData(buf);
+    let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+    const db = 20 * Math.log10(Math.sqrt(s / buf.length) + 1e-8);
+    const v = Math.max(0, Math.min(100, (db + 75) / 60 * 100));
+    level = v > level ? level * 0.5 + v * 0.5 : level * 0.92 + v * 0.08;
+  }
+
+  function tick(now) {
+    if (!running) return;
+    const dt = Math.min(0.25, (now - last) / 1000); last = now;
+    measure();
+    if (sheet.classList.contains("open")) $("meterFill").style.width = level + "%";
+
+    const over = level > cfg.thr;
+    if (over) {
+      const margin = Math.min(1, (level - cfg.thr) / 20);
+      const needed = 1.5 - 1.2 * margin; // ~1.5s if just over, ~0.3s if far over
+      loudAcc += dt; quietClear = 0;
+      if (!loud && loudAcc >= needed) { loud = true; runTimer = 0; document.body.classList.add("loud"); }
+    } else {
+      loudAcc = Math.max(0, loudAcc - dt * 2);
+      quietClear += dt;
+      if (loud && quietClear >= 2) { loud = false; document.body.classList.remove("loud"); loudAcc = 0; }
+    }
+
+    if (loud) {
+      if (cfg.mode === "run" && shown.length) {
+        runTimer -= dt;
+        if (runTimer <= 0) { leave(shown[Math.floor(Math.random() * shown.length)]); runTimer = 1.5; }
+      }
+    } else if (!over) {
+      quietAcc += dt;
+      if (quietAcc >= nextAt) {
+        if (spawn()) { quietAcc = 0; nextAt = cfg.every; } else { quietAcc = nextAt; }
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /* ---------- boot ---------- */
+  (async () => {
+    try { db = await dbOpen(); animals = await dbAll(); }
+    catch (e) { toast("Could not open storage. Photos will not be saved."); db = { transaction: () => ({ objectStore: () => ({ getAll: () => ({}), add: () => ({}), delete: () => ({}) }) }) }; }
+    renderGrid(); updateEmpty(); syncMeter();
+  })();
+})();
+</script>
+</body>
+</html>
