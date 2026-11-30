@@ -40,13 +40,6 @@
   @media (prefers-reduced-motion:reduce){.animal img,.animal.spin img,.animal.hspin img,.alert span{animation:none}}
   @keyframes hspin{from{transform:perspective(600px) rotateY(0)}to{transform:perspective(600px) rotateY(360deg)}}
   .animal.hspin img{animation:hspin .3s linear infinite}
-  .bubble{position:absolute;left:50%;bottom:100%;margin-bottom:1.5vmin;width:42vmin;display:none;pointer-events:none;
-    background:#fff;color:#2b2118;border:.7vmin solid #2b2118;border-radius:3vmin;padding:2vmin 2.4vmin;
-    font:800 4vmin/1.15 "Arial Black",Impact,system-ui,sans-serif;text-align:center;transform:translateX(-50%)}
-  .bubble.on{display:block;animation:pop .18s ease-out}
-  .bubble::after{content:"";position:absolute;top:100%;left:var(--tail,50%);margin-left:-2.4vmin;border:2.4vmin solid transparent;border-top-color:#2b2118;border-bottom:0}
-  body.loud .bubble{display:none}
-  @keyframes pop{from{transform:translateX(-50%) scale(.5)}}
   #bgs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
   .bgb{border:3px solid transparent;border-radius:12px;height:62px;color:#fff;font-weight:700;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.6);cursor:pointer}
   .bgb.on{border-color:#2b2118}
@@ -362,18 +355,38 @@
     return true;
   }
 
+  function scream() {
+    if (!ctx) return;
+    if (ctx.state === "suspended") ctx.resume();
+    const t0 = ctx.currentTime, dur = 1.1, base = 650 + Math.random() * 550;
+    const o = ctx.createOscillator(); o.type = "sawtooth";
+    o.frequency.setValueAtTime(base * 0.8, t0);
+    o.frequency.exponentialRampToValueAtTime(base * 1.7, t0 + 0.12);
+    o.frequency.exponentialRampToValueAtTime(base * 1.25, t0 + dur);
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 15; lg.gain.value = base * 0.07;
+    lfo.connect(lg); lg.connect(o.frequency);
+    const curve = new Float32Array(256);
+    for (let i = 0; i < 256; i++) curve[i] = Math.tanh((i / 128 - 1) * 4);
+    const ws = ctx.createWaveShaper(); ws.curve = curve;
+    const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 2.5;
+    f.frequency.setValueAtTime(1400, t0); f.frequency.linearRampToValueAtTime(2700, t0 + 0.2);
+    const nb = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate), nd = nb.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    const n = ctx.createBufferSource(); n.buffer = nb;
+    const ng = ctx.createGain(); ng.gain.value = 0.3;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.8, t0 + 0.03);
+    g.gain.setValueAtTime(0.8, t0 + dur - 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(ws); ws.connect(f); n.connect(ng); ng.connect(f); f.connect(g); g.connect(ctx.destination);
+    o.start(t0); lfo.start(t0); n.start(t0); o.stop(t0 + dur); lfo.stop(t0 + dur); n.stop(t0 + dur);
+    muteUntil = performance.now() + dur * 1000 + 600; // do not let the scream trigger the "too loud" check
+  }
   function poke(s) {
     if (!s.el.classList.contains("in") || s.flee != null) return;
-    let b = s.el.querySelector(".bubble");
-    if (!b) { b = document.createElement("div"); b.className = "bubble"; b.textContent = "WHAT THE FUCK IS WRONG WITH YOU"; s.el.appendChild(b); }
-    s.talk = true; s.el.style.zIndex = 300; s.el.classList.add("hspin");
-    b.classList.add("on");
-    b.style.transform = "translateX(-50%)"; b.style.setProperty("--tail", "50%");
-    const r = b.getBoundingClientRect(), m = 8; let sh = 0;
-    if (r.left < m) sh = m - r.left; else if (r.right > innerWidth - m) sh = innerWidth - m - r.right;
-    b.style.transform = "translateX(calc(-50% + " + sh + "px))"; b.style.setProperty("--tail", "calc(50% - " + sh + "px)");
+    scream();
+    s.talk = true; s.el.classList.add("hspin");
     clearTimeout(s.bt);
-    s.bt = setTimeout(() => { b.classList.remove("on"); s.el.classList.remove("hspin"); s.talk = false; s.el.style.zIndex = 10 + Math.round(s.y); }, 2300);
+    s.bt = setTimeout(() => { s.el.classList.remove("hspin"); s.talk = false; }, 1200);
   }
   function pickTarget(s) { s.tx = rnd(8, 92); s.ty = rnd(62, 94); s.sp = rnd(3, 7); }
   function wander(dt) {
@@ -427,7 +440,7 @@
 
   /* ---------- logic ---------- */
   const rnd = (a, b) => a + Math.random() * (b - a);
-  let last = 0, loudAcc = 0, quietClear = 0, loud = false, quietAcc = 0, nextAt = rnd(10, 20), runTimer = 0;
+  let muteUntil = 0, last = 0, loudAcc = 0, quietClear = 0, loud = false, quietAcc = 0, nextAt = rnd(10, 20), runTimer = 0;
 
   function measure() {
     analyser.getFloatTimeDomainData(buf);
@@ -446,7 +459,7 @@
     if (sheet.classList.contains("open")) $("meterFill").style.width = level + "%";
     if (!(loud && cfg.mode === "pause")) wander(dt);
 
-    const over = level > cfg.thr;
+    const over = performance.now() > muteUntil && level > cfg.thr;
     if (over) {
       const margin = Math.min(1, (level - cfg.thr) / 20);
       const needed = 1.5 - 1.2 * margin; // ~1.5s if just over, ~0.3s if far over
