@@ -37,7 +37,7 @@
     text-shadow:-.8vmin 0 #2b2118,.8vmin 0 #2b2118,0 -.8vmin #2b2118,0 .8vmin #2b2118,.6vmin .6vmin #2b2118,-.6vmin -.6vmin #2b2118,.6vmin -.6vmin #2b2118,-.6vmin .6vmin #2b2118;
     animation:shake .12s linear infinite}
   @keyframes shake{0%{transform:translate(-.8vmin,0) rotate(-9deg)}25%{transform:translate(.8vmin,-.6vmin) rotate(9deg)}50%{transform:translate(-.6vmin,.6vmin) rotate(-7deg)}75%{transform:translate(.8vmin,0) rotate(8deg)}100%{transform:translate(-.8vmin,0) rotate(-9deg)}}
-  @media (prefers-reduced-motion:reduce){.animal img,.animal.spin img,.animal.hspin img,.animal.sing img,.alert span{animation:none}}
+  @media (prefers-reduced-motion:reduce){.animal img,.animal.spin img,.animal.hspin img,.animal.sing img,.animal.sing.hspin img,.alert span{animation:none}}
   @keyframes hspin{from{transform:perspective(600px) rotateY(0)}to{transform:perspective(600px) rotateY(360deg)}}
   .animal.hspin img{animation:hspin .3s linear infinite}
   .animal{touch-action:none;-webkit-touch-callout:none}
@@ -47,6 +47,10 @@
   @keyframes floaty{50%{transform:translate(-50%,-2.5vmin)}}
   .animal.sing::before{content:"♪ ♫";position:absolute;left:50%;top:-9vmin;transform:translateX(-50%);font-size:9vmin;line-height:1;color:#fff;
     text-shadow:0 .6vmin 0 #2b2118;animation:floaty .9s ease-in-out infinite;pointer-events:none}
+  .animal.sing.hspin img{animation:hspin .25s linear infinite}
+  .dont{display:block;width:100%;margin-top:28px;border:0;border-radius:14px;padding:18px;background:#b3412f;color:#fff;
+    font:900 20px "Arial Black",Impact,system-ui,sans-serif;cursor:pointer;box-shadow:0 5px 0 #7d2a1d}
+  .dont:active{transform:translateY(3px);box-shadow:0 2px 0 #7d2a1d}
   #bgs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
   .bgb{border:3px solid transparent;border-radius:12px;height:62px;color:#fff;font-weight:700;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.6);cursor:pointer}
   .bgb.on{border-color:#2b2118}
@@ -152,6 +156,8 @@
     <button class="btn2" id="done">Done</button>
     <button class="btn3" id="reset">Bring animals back</button>
   </div>
+
+  <button class="dont" id="dont">DON'T TOUCH ME</button>
 </div>
 
 <div id="msg"></div>
@@ -377,7 +383,7 @@
     src.buffer = goatBuf; src.playbackRate.value = rate;
     src.connect(ctx.destination); src.start();
     const ms = goatBuf.duration / rate * 1000;
-    muteUntil = performance.now() + ms + 600; // do not let the scream trigger the "too loud" check
+    muteUntil = Math.max(muteUntil, performance.now() + ms + 600); // do not let the scream trigger the "too loud" check
     return ms;
   }
   const MEL = [[0,1],[0,1],[7,1],[7,1],[9,1],[9,1],[7,2],[5,1],[5,1],[4,1],[4,1],[2,1],[2,1],[0,2],
@@ -410,7 +416,7 @@
       if (!s.singing) return;
       const [st, len] = MEL[i++ % MEL.length], ms = len * beat * 1000;
       note(261.63 * s.pitch * Math.pow(2, st / 12), len * beat * 0.95);
-      muteUntil = performance.now() + ms + 800; // do not let the singing trigger "too loud"
+      muteUntil = Math.max(muteUntil, performance.now() + ms + 800); // do not let the singing trigger "too loud"
       s.singT = setTimeout(next, ms);
     };
     next();
@@ -420,6 +426,26 @@
     s.singing = false; clearTimeout(s.singT);
     s.el.classList.remove("sing"); s.talk = false; s.el.style.zIndex = 10 + Math.round(s.y);
   }
+  // Chaos: everyone spins, sings at different times and some scream.
+  function chaos() {
+    if (!ctx) { toast("Press Start listening first."); return; }
+    const list = shown.filter(s => s.flee == null);
+    if (!list.length) { toast("No animals out yet."); return; }
+    const dur = 15000, end = performance.now() + dur;
+    muteUntil = Math.max(muteUntil, end + 1500);
+    sheet.classList.remove("open");
+    list.forEach(s => {
+      clearTimeout(s.bt); s.talk = true; s.chaos = true; s.el.classList.add("hspin");
+      setTimeout(() => { if (s.chaos && shown.includes(s)) { startSing(s); s.el.classList.add("hspin"); } }, rnd(0, 3500));
+      if (Math.random() < 0.5) {
+        const sc = () => { if (!s.chaos || !shown.includes(s) || performance.now() > end) return; scream(); setTimeout(sc, rnd(1500, 3500)); };
+        setTimeout(sc, rnd(300, 4000));
+      }
+    });
+    setTimeout(() => list.forEach(s => { s.chaos = false; stopSing(s); s.el.classList.remove("hspin"); s.talk = false; }), dur);
+  }
+  $("dont").onclick = chaos;
+
   // tap = scream, hold = sing
   function bindTouch(el, s) {
     let holdT = null, down = false, held = false;
