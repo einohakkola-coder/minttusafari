@@ -37,7 +37,16 @@
     text-shadow:-.8vmin 0 #2b2118,.8vmin 0 #2b2118,0 -.8vmin #2b2118,0 .8vmin #2b2118,.6vmin .6vmin #2b2118,-.6vmin -.6vmin #2b2118,.6vmin -.6vmin #2b2118,-.6vmin .6vmin #2b2118;
     animation:shake .12s linear infinite}
   @keyframes shake{0%{transform:translate(-.8vmin,0) rotate(-9deg)}25%{transform:translate(.8vmin,-.6vmin) rotate(9deg)}50%{transform:translate(-.6vmin,.6vmin) rotate(-7deg)}75%{transform:translate(.8vmin,0) rotate(8deg)}100%{transform:translate(-.8vmin,0) rotate(-9deg)}}
-  @media (prefers-reduced-motion:reduce){.animal img,.animal.spin img,.alert span{animation:none}}
+  @media (prefers-reduced-motion:reduce){.animal img,.animal.spin img,.animal.hspin img,.alert span{animation:none}}
+  @keyframes hspin{from{transform:perspective(600px) rotateY(0)}to{transform:perspective(600px) rotateY(360deg)}}
+  .animal.hspin img{animation:hspin .3s linear infinite}
+  .bubble{position:absolute;left:50%;bottom:100%;margin-bottom:1.5vmin;width:42vmin;display:none;pointer-events:none;
+    background:#fff;color:#2b2118;border:.7vmin solid #2b2118;border-radius:3vmin;padding:2vmin 2.4vmin;
+    font:800 4vmin/1.15 "Arial Black",Impact,system-ui,sans-serif;text-align:center;transform:translateX(-50%)}
+  .bubble.on{display:block;animation:pop .18s ease-out}
+  .bubble::after{content:"";position:absolute;top:100%;left:var(--tail,50%);margin-left:-2.4vmin;border:2.4vmin solid transparent;border-top-color:#2b2118;border-bottom:0}
+  body.loud .bubble{display:none}
+  @keyframes pop{from{transform:translateX(-50%) scale(.5)}}
   #bgs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
   .bgb{border:3px solid transparent;border-radius:12px;height:62px;color:#fff;font-weight:700;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.6);cursor:pointer}
   .bgb.on{border-color:#2b2118}
@@ -349,14 +358,27 @@
     const al = document.createElement("div"); al.className = "alert"; al.innerHTML = "<span>!</span>"; el.appendChild(al);
     $("animals").appendChild(el);
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("in")));
-    const s = { id: a.id, el, slot: si, x: px, y: y, wait: Math.random() * 2 }; pickTarget(s); shown.push(s);
+    const s = { id: a.id, el, slot: si, x: px, y: y, wait: Math.random() * 2 }; pickTarget(s); shown.push(s); el.addEventListener("pointerdown", () => poke(s));
     return true;
   }
 
+  function poke(s) {
+    if (!s.el.classList.contains("in") || s.flee != null) return;
+    let b = s.el.querySelector(".bubble");
+    if (!b) { b = document.createElement("div"); b.className = "bubble"; b.textContent = "WHAT THE FUCK IS WRONG WITH YOU"; s.el.appendChild(b); }
+    s.talk = true; s.el.style.zIndex = 300; s.el.classList.add("hspin");
+    b.classList.add("on");
+    b.style.transform = "translateX(-50%)"; b.style.setProperty("--tail", "50%");
+    const r = b.getBoundingClientRect(), m = 8; let sh = 0;
+    if (r.left < m) sh = m - r.left; else if (r.right > innerWidth - m) sh = innerWidth - m - r.right;
+    b.style.transform = "translateX(calc(-50% + " + sh + "px))"; b.style.setProperty("--tail", "calc(50% - " + sh + "px)");
+    clearTimeout(s.bt);
+    s.bt = setTimeout(() => { b.classList.remove("on"); s.el.classList.remove("hspin"); s.talk = false; s.el.style.zIndex = 10 + Math.round(s.y); }, 2300);
+  }
   function pickTarget(s) { s.tx = rnd(8, 92); s.ty = rnd(62, 94); s.sp = rnd(3, 7); }
   function wander(dt) {
     for (const s of shown) {
-      if (!s.el.classList.contains("in") || s.flee != null) continue;
+      if (!s.el.classList.contains("in") || s.flee != null || s.talk) continue;
       if (s.wait > 0) { s.wait -= dt; continue; }
       const dx = s.tx - s.x, dy = s.ty - s.y, d = Math.hypot(dx, dy);
       if (d < 0.6) { s.wait = rnd(0.5, 3); pickTarget(s); continue; }
@@ -439,7 +461,7 @@
     if (loud) {
       if (cfg.mode === "run") {
         for (const s of [...shown]) {
-          if (s.flee == null) { s.el.classList.add("spin"); s.flee = rnd(0.3, 1.8); }
+          if (s.flee == null) { s.el.classList.remove("hspin"); s.el.classList.add("spin"); s.flee = rnd(0.3, 1.8); }
           s.flee -= dt;
           if (s.flee <= 0) leave(s);
         }
