@@ -37,7 +37,7 @@
     text-shadow:-.8vmin 0 #2b2118,.8vmin 0 #2b2118,0 -.8vmin #2b2118,0 .8vmin #2b2118,.6vmin .6vmin #2b2118,-.6vmin -.6vmin #2b2118,.6vmin -.6vmin #2b2118,-.6vmin .6vmin #2b2118;
     animation:shake .12s linear infinite}
   @keyframes shake{0%{transform:translate(-.8vmin,0) rotate(-9deg)}25%{transform:translate(.8vmin,-.6vmin) rotate(9deg)}50%{transform:translate(-.6vmin,.6vmin) rotate(-7deg)}75%{transform:translate(.8vmin,0) rotate(8deg)}100%{transform:translate(-.8vmin,0) rotate(-9deg)}}
-  @media (prefers-reduced-motion:reduce){.animal img,.animal.spin img,.animal.hspin img,.animal.sing img,.animal.sing.hspin img,.alert span{animation:none}}
+  @media (prefers-reduced-motion:reduce){.animal img,.animal.spin img,.animal.hspin img,.animal.sing img,.animal.sing.hspin img,.alert span,.animal.dance{animation:none}}
   @keyframes hspin{from{transform:perspective(600px) rotateY(0)}to{transform:perspective(600px) rotateY(360deg)}}
   .animal.hspin img{animation:hspin .3s linear infinite}
   .animal{touch-action:none;-webkit-touch-callout:none}
@@ -48,6 +48,8 @@
   .animal.sing::before{content:"♪ ♫";position:absolute;left:50%;top:-9vmin;transform:translateX(-50%);font-size:9vmin;line-height:1;color:#fff;
     text-shadow:0 .6vmin 0 #2b2118;animation:floaty .9s ease-in-out infinite;pointer-events:none}
   .animal.sing.hspin img{animation:hspin .25s linear infinite}
+  @keyframes hop{0%,100%{translate:0 0;rotate:0deg}25%{translate:-1.2vmin -4vmin;rotate:-7deg}50%{translate:0 0;rotate:0deg}75%{translate:1.2vmin -4vmin;rotate:7deg}}
+  .animal.dance{animation:hop .34s ease-in-out infinite}
   .dont{display:block;width:100%;margin-top:28px;border:0;border-radius:14px;padding:18px;background:#b3412f;color:#fff;
     font:900 20px "Arial Black",Impact,system-ui,sans-serif;cursor:pointer;box-shadow:0 5px 0 #7d2a1d}
   .dont:active{transform:translateY(3px);box-shadow:0 2px 0 #7d2a1d}
@@ -426,23 +428,110 @@
     s.singing = false; clearTimeout(s.singT);
     s.el.classList.remove("sing"); s.talk = false; s.el.style.zIndex = 10 + Math.round(s.y);
   }
-  // Chaos: everyone spins, sings at different times and some scream.
+  // ---------- DON'T TOUCH ME: party mode ----------
+  let nbuf = null, songTimer = null, songStep = 0, songNext = 0;
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  const STEP = 60 / 230 / 4; // 16th notes at 230 bpm
+  const PROG = [[57, [0, 3, 7]], [53, [0, 4, 7]], [48, [0, 4, 7]], [55, [0, 4, 7]]];
+  function noiseBuf() {
+    if (!nbuf) { nbuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    return nbuf;
+  }
+  function tone(type, f, t, dur, vol) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + dur + 0.01);
+  }
+  function hit(t, dur, vol, freq) {
+    const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    n.buffer = noiseBuf(); f.type = "highpass"; f.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    n.connect(f); f.connect(g); g.connect(ctx.destination); n.start(t); n.stop(t + dur);
+  }
+  function kick(t) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
+    g.gain.setValueAtTime(0.55, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.18);
+  }
+  function playStep(n, t) {
+    const [root, iv] = PROG[((n / 16) | 0) % 4], pat = [0, 1, 2, 1][n % 4], hi = (n % 16) >= 8 ? 12 : 0;
+    tone("square", mtof(root + 12 + iv[pat] + hi + (n % 8 >= 4 ? 12 : 0)), t, STEP * 0.9, 0.06);
+    if (n % 2 === 0) tone("sawtooth", mtof(root - 12), t, STEP * 1.8, 0.09);
+    if (n % 4 === 0) kick(t);
+    if (n % 8 === 4) hit(t, 0.1, 0.18, 1800);
+    if (n % 2 === 1) hit(t, 0.03, 0.1, 7000);
+  }
+  function songTick() { while (songNext < ctx.currentTime + 0.12) { playStep(songStep, songNext); songNext += STEP; songStep++; } }
+  function startSong() { songStep = 0; songNext = ctx.currentTime + 0.05; songTick(); songTimer = setInterval(songTick, 40); }
+  function stopSong() { clearInterval(songTimer); songTimer = null; }
+
+  function wail() {
+    const t0 = ctx.currentTime, dur = 2.4, base = 380 + Math.random() * 180;
+    const o = ctx.createOscillator(); o.type = "triangle";
+    o.frequency.setValueAtTime(base, t0); o.frequency.linearRampToValueAtTime(base * 2.2, t0 + dur * 0.45); o.frequency.linearRampToValueAtTime(base * 1.1, t0 + dur);
+    const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 6; lg.gain.value = base * 0.05; l.connect(lg); lg.connect(o.frequency);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.3, t0 + 0.12);
+    g.gain.setValueAtTime(0.3, t0 + dur - 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(ctx.destination); o.start(t0); l.start(t0); o.stop(t0 + dur); l.stop(t0 + dur);
+  }
+  function whistle() {
+    const t0 = ctx.currentTime, dur = 0.9;
+    hit(t0, 0.08, 0.3, 1500); // pop
+    const o = ctx.createOscillator(); o.type = "sine";
+    o.frequency.setValueAtTime(1500, t0); o.frequency.exponentialRampToValueAtTime(2800, t0 + 0.14);
+    const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 32; lg.gain.value = 140; l.connect(lg); lg.connect(o.frequency);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.22, t0 + 0.05);
+    g.gain.setValueAtTime(0.22, t0 + dur - 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(ctx.destination); o.start(t0); l.start(t0); o.stop(t0 + dur); l.stop(t0 + dur);
+    hit(t0 + 0.05, dur - 0.1, 0.05, 3500); // breath
+  }
+  function confetti(s) {
+    const r = s.el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * 0.2;
+    const cols = ["#ff4d6d", "#ffd21f", "#3ddc97", "#4dabf7", "#b86bff", "#ff9f1c"];
+    for (let i = 0; i < 28; i++) {
+      const d = document.createElement("div"), sz = 1.2 + Math.random() * 1.6;
+      d.style.cssText = "position:fixed;z-index:150;pointer-events:none;left:" + cx + "px;top:" + cy + "px;width:" + sz + "vmin;height:" + (sz * 0.55) + "vmin;background:" + cols[i % cols.length];
+      document.body.appendChild(d);
+      const dx = (Math.random() - 0.5) * innerWidth * 0.7, up = 60 + Math.random() * 160, fall = 140 + Math.random() * 260, rot = Math.random() * 900 - 450;
+      const a = d.animate([
+        { transform: "translate(0,0) rotate(0)", opacity: 1 },
+        { transform: "translate(" + dx * 0.6 + "px," + (-up) + "px) rotate(" + rot * 0.5 + "deg)", opacity: 1, offset: 0.35 },
+        { transform: "translate(" + dx + "px," + fall + "px) rotate(" + rot + "deg)", opacity: 0 }
+      ], { duration: 1500 + Math.random() * 800, easing: "ease-out" });
+      a.onfinish = () => d.remove();
+    }
+  }
+
   function chaos() {
     if (!ctx) { toast("Press Start listening first."); return; }
     const list = shown.filter(s => s.flee == null);
     if (!list.length) { toast("No animals out yet."); return; }
+    if (ctx.state === "suspended") ctx.resume();
     const dur = 15000, end = performance.now() + dur;
     muteUntil = Math.max(muteUntil, end + 1500);
     sheet.classList.remove("open");
-    list.forEach(s => {
-      clearTimeout(s.bt); s.talk = true; s.chaos = true; s.el.classList.add("hspin");
-      setTimeout(() => { if (s.chaos && shown.includes(s)) { startSing(s); s.el.classList.add("hspin"); } }, rnd(0, 3500));
-      if (Math.random() < 0.5) {
-        const sc = () => { if (!s.chaos || !shown.includes(s) || performance.now() > end) return; scream(); setTimeout(sc, rnd(1500, 3500)); };
-        setTimeout(sc, rnd(300, 4000));
-      }
+    startSong();
+    const order = [...list].sort(() => Math.random() - 0.5);
+    order.forEach((s, i) => {
+      stopSing(s); clearTimeout(s.bt);
+      s.el.classList.remove("hspin", "sing"); s.el.classList.add("spin", "dance");
+      s.talk = true; s.chaos = true;
+      const wails = i === 0 || (i > 1 && Math.random() < 0.3);
+      const whistles = i === 1 || list.length === 1 || (i > 1 && Math.random() < 0.3);
+      const loop = (fn, min, max, first) => {
+        const run = () => { if (!s.chaos || !shown.includes(s) || performance.now() > end) return; fn(); setTimeout(run, rnd(min, max)); };
+        setTimeout(run, first);
+      };
+      if (wails) loop(wail, 2600, 4200, rnd(200, 2500));
+      if (whistles) loop(() => { whistle(); confetti(s); }, 1800, 3200, rnd(200, 2000));
     });
-    setTimeout(() => list.forEach(s => { s.chaos = false; stopSing(s); s.el.classList.remove("hspin"); s.talk = false; }), dur);
+    setTimeout(() => {
+      stopSong();
+      list.forEach(s => { s.chaos = false; s.el.classList.remove("spin", "dance"); s.talk = false; });
+    }, dur);
   }
   $("dont").onclick = chaos;
 
