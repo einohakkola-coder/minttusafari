@@ -16,20 +16,31 @@
   html,body{margin:0;height:100%;overflow:hidden;background:#f2c777;color:var(--ink);
     font-family:"Avenir Next","Trebuchet MS",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
   #scene{position:fixed;inset:0;overflow:hidden;
-    background:linear-gradient(180deg,#9fd0e6 0%,#f7e2a8 48%,#f2c777 62%)}
+    background:var(--bg,linear-gradient(180deg,#9fd0e6 0%,#f7e2a8 48%,#f2c777 62%))}
   #sun{position:absolute;left:62%;top:10%;width:22vmin;height:22vmin;border-radius:50%;
-    background:#fff3c4;box-shadow:0 0 0 4vmin rgba(255,243,196,.35),0 0 0 9vmin rgba(255,243,196,.18)}
-  #hill1{position:absolute;left:-20%;right:-20%;top:50%;bottom:0;border-radius:50% 50% 0 0/18% 18% 0 0;background:var(--grass)}
-  #hill2{position:absolute;left:-30%;right:-30%;top:66%;bottom:0;border-radius:50% 50% 0 0/14% 14% 0 0;background:var(--grass2)}
+    background:var(--sun,#fff3c4);box-shadow:0 0 0 4vmin var(--glow,rgba(255,243,196,.35)),0 0 0 9vmin var(--glow,rgba(255,243,196,.2))}
+  #hill1{position:absolute;left:-20%;right:-20%;top:50%;bottom:0;border-radius:50% 50% 0 0/18% 18% 0 0;background:var(--h1,var(--grass))}
+  #hill2{position:absolute;left:-30%;right:-30%;top:66%;bottom:0;border-radius:50% 50% 0 0/14% 14% 0 0;background:var(--h2,var(--grass2))}
   #haze{position:absolute;inset:0;background:#d9b98a;opacity:0;transition:opacity 1.6s ease;pointer-events:none;z-index:50}
   body.loud #haze{opacity:.62}
   .animal{position:absolute;width:var(--s);transform:translate(-50%,-100%) scale(.2);opacity:0;
     transition:transform .9s cubic-bezier(.2,1.3,.4,1),opacity .9s ease;z-index:10}
   .animal.in{transform:translate(-50%,-100%) scale(1);opacity:1}
-  .animal.out{transition:transform 2.4s ease-in,opacity 2.4s ease-in;opacity:0}
+  .animal.out{transition:transform 1.4s ease-in,opacity 1.4s ease-in;opacity:0}
   .animal img{display:block;width:100%;height:auto;animation:bob 3.4s ease-in-out infinite}
   @keyframes bob{50%{transform:translateY(-1.2vmin)}}
-  @media (prefers-reduced-motion:reduce){.animal img{animation:none}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .animal.spin img{animation:spin .35s linear infinite}
+  .alert{position:absolute;left:50%;top:-9vmin;transform:translateX(-50%);display:none;pointer-events:none;z-index:5}
+  body.loud .alert{display:block}
+  .alert span{display:block;font:900 13vmin/1 "Arial Black",Impact,sans-serif;color:#ffd21f;
+    text-shadow:-.8vmin 0 #2b2118,.8vmin 0 #2b2118,0 -.8vmin #2b2118,0 .8vmin #2b2118,.6vmin .6vmin #2b2118,-.6vmin -.6vmin #2b2118,.6vmin -.6vmin #2b2118,-.6vmin .6vmin #2b2118;
+    animation:shake .12s linear infinite}
+  @keyframes shake{0%{transform:translate(-.8vmin,0) rotate(-9deg)}25%{transform:translate(.8vmin,-.6vmin) rotate(9deg)}50%{transform:translate(-.6vmin,.6vmin) rotate(-7deg)}75%{transform:translate(.8vmin,0) rotate(8deg)}100%{transform:translate(-.8vmin,0) rotate(-9deg)}}
+  @media (prefers-reduced-motion:reduce){.animal img,.animal.spin img,.alert span{animation:none}}
+  #bgs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .bgb{border:3px solid transparent;border-radius:12px;height:62px;color:#fff;font-weight:700;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.6);cursor:pointer}
+  .bgb.on{border-color:#2b2118}
   #start{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;
     gap:3vh;padding:24px;text-align:center;background:rgba(43,33,24,.28)}
   #start h1{margin:0;font-size:clamp(34px,9vw,64px);color:var(--cream);letter-spacing:-.02em;text-shadow:0 2px 0 rgba(43,33,24,.3)}
@@ -64,6 +75,8 @@
   .thumb{position:relative;aspect-ratio:1}
   .thumb img{width:100%;height:100%;object-fit:contain;border-radius:8px;background:#f1e5c5}
   .thumb button{position:absolute;right:-4px;top:-4px;width:26px;height:26px;border-radius:50%;border:0;background:#b3412f;color:#fff;font-size:15px;line-height:1}
+  .row .chk{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:700}
+  .chk input{width:22px;height:22px;accent-color:var(--grass2)}
   .btn2{display:inline-block;border:0;border-radius:12px;background:var(--grass2);color:#fff;padding:13px 18px;font-weight:700;font-size:16px;cursor:pointer}
   .btn3{border:2px solid #e3d3ae;border-radius:12px;background:transparent;padding:11px 16px;font-weight:700;cursor:pointer}
   .actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
@@ -96,7 +109,14 @@
     <label class="btn2" for="file">Upload animal photo</label>
     <input id="file" type="file" accept="image/*" multiple hidden>
     <div class="hint">Pick one or more photos. Photos stay on this phone only.</div>
+    <label class="chk"><input type="checkbox" id="rmbg"> Remove background automatically</label>
+    <div class="hint">The first cutout downloads a model (about 40 MB) and takes a while. After that it is quicker.</div>
     <div id="grid"></div>
+  </div>
+
+  <div class="row">
+    <label>Background</label>
+    <div id="bgs"></div>
   </div>
 
   <div class="row">
@@ -145,7 +165,7 @@
   } catch (e) {}
 
   /* ---------- settings ---------- */
-  const defaults = { thr: 50, every: 30, mode: "run" };
+  const defaults = { thr: 50, every: 30, mode: "run", bg: "savanna", rmbg: true };
   let cfg = Object.assign({}, defaults);
   try { cfg = Object.assign(cfg, JSON.parse(localStorage.getItem("shy-cfg") || "{}")); } catch (e) {}
   const saveCfg = () => { try { localStorage.setItem("shy-cfg", JSON.stringify(cfg)); } catch (e) {} };
@@ -181,6 +201,74 @@
     img.src = url;
   });
 
+  /* ---------- background removal ---------- */
+  const IMGLY = "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm";
+  let imglyP = null, fallbackUsed = false;
+  const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+
+  async function shrink(file, max) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await loadImg(url);
+      const s = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      const png = file.type === "image/png";
+      return await new Promise(r => c.toBlob(r, png ? "image/png" : "image/jpeg", 0.92));
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  // Fallback for when the model cannot load: removes a plain background connected to the photo edges.
+  async function floodCut(blob) {
+    const url = URL.createObjectURL(blob); const img = await loadImg(url); URL.revokeObjectURL(url);
+    const w = img.width, h = img.height, c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d"); x.drawImage(img, 0, 0);
+    const im = x.getImageData(0, 0, w, h), d = im.data;
+    let br = 0, bg = 0, bb = 0;
+    [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]].forEach(([px, py]) => { const i = (py * w + px) * 4; br += d[i]; bg += d[i + 1]; bb += d[i + 2]; });
+    br /= 4; bg /= 4; bb /= 4;
+    const near = i => Math.hypot(d[i] - br, d[i + 1] - bg, d[i + 2] - bb) < 55;
+    const seen = new Uint8Array(w * h), q = new Int32Array(w * h); let qh = 0, qt = 0;
+    const push = p => { if (!seen[p] && near(p * 4)) { seen[p] = 1; q[qt++] = p; } };
+    for (let i = 0; i < w; i++) { push(i); push((h - 1) * w + i); }
+    for (let j = 0; j < h; j++) { push(j * w); push(j * w + w - 1); }
+    while (qh < qt) {
+      const p = q[qh++], px = p % w, py = (p / w) | 0;
+      d[p * 4 + 3] = 0;
+      if (px > 0) push(p - 1); if (px < w - 1) push(p + 1); if (py > 0) push(p - w); if (py < h - 1) push(p + w);
+    }
+    x.putImageData(im, 0, 0);
+    return new Promise(r => c.toBlob(r, "image/png"));
+  }
+
+  // Crops to the animal and scales it down.
+  async function cropScale(blob, max) {
+    const url = URL.createObjectURL(blob); const img = await loadImg(url); URL.revokeObjectURL(url);
+    const w = img.width, h = img.height, c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d"); x.drawImage(img, 0, 0);
+    const d = x.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (d[(j * w + i) * 4 + 3] > 24) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
+    if (x1 < 0) { x0 = 0; y0 = 0; x1 = w - 1; y1 = h - 1; }
+    const cw = x1 - x0 + 1, ch = y1 - y0 + 1, s = Math.min(1, max / Math.max(cw, ch));
+    const o = document.createElement("canvas"); o.width = Math.max(1, Math.round(cw * s)); o.height = Math.max(1, Math.round(ch * s));
+    o.getContext("2d").drawImage(c, x0, y0, cw, ch, 0, 0, o.width, o.height);
+    return o.toDataURL("image/png");
+  }
+
+  async function cutout(file) {
+    const small = await shrink(file, 900);
+    let out;
+    try {
+      imglyP = imglyP || import(IMGLY);
+      const mod = await imglyP;
+      out = await mod.removeBackground(small, { progress: (key, cur, tot) => {
+        toast((String(key).startsWith("fetch") ? "Downloading model (first time only) " : "Removing background ") + Math.round(cur / tot * 100) + "%");
+      } });
+    } catch (e) { imglyP = null; fallbackUsed = true; out = await floodCut(small); }
+    return cropScale(out, 480);
+  }
+
   /* ---------- UI: settings sheet ---------- */
   const sheet = $("sheet");
   const toast = t => { const m = $("msg"); m.textContent = t; m.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => m.style.display = "none", 2600); };
@@ -199,14 +287,35 @@
   $("gear").onclick = () => { sheet.classList.add("open"); syncMeter(); };
   $("done").onclick = () => sheet.classList.remove("open");
   $("file").onchange = async e => {
-    const files = [...e.target.files]; let n = 0;
+    const files = [...e.target.files]; let n = 0; fallbackUsed = false;
     for (const f of files) {
-      try { const data = await toData(f); const id = await dbAdd({ data }); if (id) { animals.push({ id, data }); n++; } } catch (x) {}
+      try { const data = cfg.rmbg !== false ? await cutout(f) : await toData(f); const id = await dbAdd({ data }); if (id) { animals.push({ id, data }); n++; } } catch (x) {}
     }
     e.target.value = ""; renderGrid(); updateEmpty();
-    if (n) toast(n + (n > 1 ? " animals added" : " animal added"));
+    if (n) toast(n + (n > 1 ? " animals added" : " animal added") + (fallbackUsed ? ". The cutout model could not load, so only plain backgrounds were removed." : ""));
   };
-  $("thr").value = cfg.thr; $("every").value = cfg.every; $("mode").value = cfg.mode;
+  $("thr").value = cfg.thr; $("every").value = cfg.every; $("mode").value = cfg.mode; $("rmbg").checked = cfg.rmbg !== false; $("rmbg").onchange = e => { cfg.rmbg = e.target.checked; saveCfg(); };
+  const BGS = [
+    { id: "savanna", name: "Savanna", bg: "linear-gradient(180deg,#9fd0e6 0%,#f7e2a8 48%,#f2c777 62%)", sun: "#fff3c4", glow: "rgba(255,243,196,.3)", h1: "#7a8f4a", h2: "#5d6f37" },
+    { id: "reef", name: "Reef", bg: "linear-gradient(180deg,#7fe0e8 0%,#2a9ac4 55%,#16698f 100%)", sun: "#e9fbff", glow: "rgba(233,251,255,.25)", h1: "#e7c98f", h2: "#cfa968" },
+    { id: "night", name: "Night", bg: "linear-gradient(180deg,#0e1330 0%,#27306b 60%,#4b4a8c 100%)", sun: "#f4f1d0", glow: "rgba(244,241,208,.15)", h1: "#2f3a5a", h2: "#1f2742" },
+    { id: "forest", name: "Forest", bg: "linear-gradient(180deg,#bfe3c5 0%,#8fc79a 50%,#5f9a6a 100%)", sun: "#fff8c9", glow: "rgba(255,248,201,.3)", h1: "#3f7a4a", h2: "#2c5c38" },
+    { id: "arctic", name: "Arctic", bg: "linear-gradient(180deg,#cfe9f7 0%,#eaf6fc 55%,#ffffff 100%)", sun: "#ffffff", glow: "rgba(255,255,255,.5)", h1: "#f4fbff", h2: "#d5e9f3" },
+    { id: "sunset", name: "Sunset", bg: "linear-gradient(180deg,#4a2c6e 0%,#d9547a 45%,#f6a35c 70%)", sun: "#ffe9a8", glow: "rgba(255,233,168,.3)", h1: "#6b3d5c", h2: "#4a2a43" }
+  ];
+  function applyBg(id) {
+    const b = BGS.find(x => x.id === id) || BGS[0], st = $("scene").style;
+    st.setProperty("--bg", b.bg); st.setProperty("--sun", b.sun); st.setProperty("--glow", b.glow);
+    st.setProperty("--h1", b.h1); st.setProperty("--h2", b.h2);
+    document.querySelectorAll(".bgb").forEach(e => e.classList.toggle("on", e.dataset.id === b.id));
+  }
+  BGS.forEach(b => {
+    const e = document.createElement("button");
+    e.className = "bgb"; e.dataset.id = b.id; e.textContent = b.name; e.style.background = b.bg;
+    e.onclick = () => { cfg.bg = b.id; saveCfg(); applyBg(b.id); };
+    $("bgs").appendChild(e);
+  });
+  applyBg(cfg.bg);
   $("thr").oninput = e => { cfg.thr = +e.target.value; saveCfg(); syncMeter(); };
   $("every").onchange = e => { cfg.every = Math.max(5, +e.target.value || 30); e.target.value = cfg.every; saveCfg(); };
   $("mode").onchange = e => { cfg.mode = e.target.value; saveCfg(); };
@@ -232,11 +341,13 @@
     const el = document.createElement("div");
     el.className = "animal";
     const px = x + (Math.random() * 6 - 3); el.style.left = px + "%"; el.style.top = y + "%";
-    el.style.setProperty("--s", (20 + Math.random() * 6) + "vmin");
+    el.style.setProperty("--s", (32 + Math.random() * 10) + "vmin");
     el.style.zIndex = 10 + Math.round(y);
     const img = document.createElement("img"); img.src = a.data; img.alt = "";
     img.style.animationDelay = (-Math.random() * 3) + "s";
-    el.appendChild(img); $("animals").appendChild(el);
+    el.appendChild(img);
+    const al = document.createElement("div"); al.className = "alert"; al.innerHTML = "<span>!</span>"; el.appendChild(al);
+    $("animals").appendChild(el);
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("in")));
     const s = { id: a.id, el, slot: si, x: px, y: y, wait: Math.random() * 2 }; pickTarget(s); shown.push(s);
     return true;
@@ -245,7 +356,7 @@
   function pickTarget(s) { s.tx = rnd(8, 92); s.ty = rnd(62, 94); s.sp = rnd(3, 7); }
   function wander(dt) {
     for (const s of shown) {
-      if (!s.el.classList.contains("in")) continue;
+      if (!s.el.classList.contains("in") || s.flee != null) continue;
       if (s.wait > 0) { s.wait -= dt; continue; }
       const dx = s.tx - s.x, dy = s.ty - s.y, d = Math.hypot(dx, dy);
       if (d < 0.6) { s.wait = rnd(0.5, 3); pickTarget(s); continue; }
@@ -263,7 +374,7 @@
     const dir = parseFloat(s.el.style.left) < 50 ? -1 : 1;
     s.el.classList.add("out");
     s.el.style.transform = "translate(" + (dir * 140) + "vw,-100%) scale(1)";
-    setTimeout(done, 2500);
+    setTimeout(done, 1500);
   }
   function removeFromScene(id) { const s = shown.find(x => x.id === id); if (s) leave(s, true); }
 
@@ -326,9 +437,12 @@
     }
 
     if (loud) {
-      if (cfg.mode === "run" && shown.length) {
-        runTimer -= dt;
-        if (runTimer <= 0) { leave(shown[Math.floor(Math.random() * shown.length)]); runTimer = 1.5; }
+      if (cfg.mode === "run") {
+        for (const s of [...shown]) {
+          if (s.flee == null) { s.el.classList.add("spin"); s.flee = rnd(0.3, 1.8); }
+          s.flee -= dt;
+          if (s.flee <= 0) leave(s);
+        }
       }
     } else if (!over) {
       quietAcc += dt;
